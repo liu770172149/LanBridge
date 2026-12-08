@@ -1,5 +1,7 @@
 # LanBridge — 跨平台局域网桥接
 
+[![build](https://github.com/liu770172149/LanBridge/actions/workflows/build.yml/badge.svg)](https://github.com/liu770172149/LanBridge/actions/workflows/build.yml)
+
 把两台设备各自的局域网打通。选定其中一台作为**主控端**后，在另一台的浏览器里直接输入主控端的局域网 IP 就能访问主控端那边的任何设备——不需要改任何路由器，不需要公网 IP，不需要端口映射。
 
 ```
@@ -94,10 +96,20 @@ sudo ./run.sh spoke "http://[240e:b59::1]:47821" <密钥> <会话标识> 192.168
 零第三方依赖，`go.mod` 只有一行 module 声明。任何装了 Go 1.24+ 的机器上：
 
 ```sh
+git clone https://github.com/liu770172149/LanBridge.git
+cd LanBridge
+
 go build -o lanbridge ./cmd/lanbridge
 
 # 交叉编译
 GOOS=linux GOARCH=amd64 go build -o lanbridge-linux-amd64 ./cmd/lanbridge
+```
+
+自检和冒烟测试（都不需要 root，也不需要建网卡）：
+
+```sh
+go build -o selftest ./cmd/selftest && ./selftest    # 20 项，含真实 ICE 回环收敛
+sh scripts/smoke.sh ./lanbridge                      # 邀请串往返 + 两侧身份比对
 ```
 
 Windows 上需要 `wintun.dll` 放在 exe 同目录（或 `deps/wintun/amd64/`），来自 [wintun.net](https://www.wintun.net/)，WireGuard 官方项目。仓库里不放这个二进制——它由上游维护、有独立许可证，版本要和驱动签名对齐。拉完代码跑一次：
