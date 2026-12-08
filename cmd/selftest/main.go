@@ -25,11 +25,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/yg/lanbridge/internal/config"
-	"github.com/yg/lanbridge/internal/ice"
-	"github.com/yg/lanbridge/internal/invite"
-	"github.com/yg/lanbridge/internal/signal"
-	"github.com/yg/lanbridge/internal/vpn"
+	"github.com/liu770172149/LanBridge/internal/config"
+	"github.com/liu770172149/LanBridge/internal/ice"
+	"github.com/liu770172149/LanBridge/internal/invite"
+	"github.com/liu770172149/LanBridge/internal/signal"
+	"github.com/liu770172149/LanBridge/internal/vpn"
 )
 
 var failures int

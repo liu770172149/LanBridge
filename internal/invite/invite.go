@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/yg/lanbridge/internal/config"
+	"github.com/liu770172149/LanBridge/internal/config"
 )
 
 // Invite is the compact payload. Short keys keep the token pasteable in chat

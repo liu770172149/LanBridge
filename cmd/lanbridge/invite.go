@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/yg/lanbridge/internal/invite"
+	"github.com/liu770172149/LanBridge/internal/invite"
 )
 
 // Invite is kept as a local alias so the rest of package main (and the UI

@@ -17,12 +17,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/yg/lanbridge/internal/config"
-	"github.com/yg/lanbridge/internal/ice"
-	"github.com/yg/lanbridge/internal/route"
-	"github.com/yg/lanbridge/internal/signal"
-	"github.com/yg/lanbridge/internal/tun"
-	"github.com/yg/lanbridge/internal/vpn"
+	"github.com/liu770172149/LanBridge/internal/config"
+	"github.com/liu770172149/LanBridge/internal/ice"
+	"github.com/liu770172149/LanBridge/internal/route"
+	"github.com/liu770172149/LanBridge/internal/signal"
+	"github.com/liu770172149/LanBridge/internal/tun"
+	"github.com/liu770172149/LanBridge/internal/vpn"
 )
 
 // State is the lifecycle of a running node.

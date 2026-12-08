@@ -25,7 +25,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/yg/lanbridge/internal/ice"
+	"github.com/liu770172149/LanBridge/internal/ice"
 )
 
 // Message is one signaling exchange payload.

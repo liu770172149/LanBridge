@@ -30,11 +30,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/yg/lanbridge/internal/config"
-	"github.com/yg/lanbridge/internal/ice"
-	"github.com/yg/lanbridge/internal/invite"
-	"github.com/yg/lanbridge/internal/node"
-	"github.com/yg/lanbridge/internal/web"
+	"github.com/liu770172149/LanBridge/internal/config"
+	"github.com/liu770172149/LanBridge/internal/ice"
+	"github.com/liu770172149/LanBridge/internal/invite"
+	"github.com/liu770172149/LanBridge/internal/node"
+	"github.com/liu770172149/LanBridge/internal/web"
 )
 
 var version = "0.1.0"
