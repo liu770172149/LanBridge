@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LanBridge · 局域网桥接</title>
+<style>
+  :root {
+    --bg: #0b0e13;
+    --panel: #12161d;
+    --panel2: #171c25;
+    --line: #232a36;
+    --text: #dfe6f0;
+    --dim: #7b8798;
+    --accent: #4ea1ff;
+    --ok: #35d07f;
+    --warn: #ffb84d;
+    --err: #ff5c5c;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+          "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 22px; border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, #10141b, #0b0e13);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .logo {
+    width: 26px; height: 26px; border-radius: 7px;
+    background: linear-gradient(135deg, var(--accent), #7b5cff);
+    display: grid; place-items: center; font-weight: 700; font-size: 13px;
+  }
+  h1 { font-size: 15px; margin: 0; font-weight: 600; letter-spacing: .2px; }
+  .sub { color: var(--dim); font-size: 12px; margin-left: auto; }
+  main { max-width: 1080px; margin: 0 auto; padding: 22px; display: grid; gap: 18px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 18px;
+  }
+  .card h2 {
+    font-size: 13px; text-transform: uppercase; letter-spacing: .9px;
+    color: var(--dim); margin: 0 0 14px; font-weight: 600;
+  }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; }
+  .kv { display: grid; grid-template-columns: 96px 1fr; gap: 6px 12px; font-size: 13px; }
+  .kv dt { color: var(--dim); }
+  .kv dd { margin: 0; font-family: var(--mono); word-break: break-all; }
+
+  .role-picker { display: flex; gap: 12px; flex-wrap: wrap; }
+  .role {
+    flex: 1 1 260px; border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px; cursor: pointer; background: var(--panel2);
+    transition: border-color .15s, background .15s;
+  }
+  .role:hover { border-color: #33415a; }
+  .role.active { border-color: var(--accent); background: #16202e; }
+  .role b { display: block; margin-bottom: 4px; }
+  .role span { color: var(--dim); font-size: 12px; }
+
+  label { display: block; font-size: 12px; color: var(--dim); margin: 12px 0 5px; }
+  input[type=text], input[type=password] {
+    width: 100%; padding: 9px 11px; border-radius: 8px;
+    border: 1px solid var(--line); background: #0d1117; color: var(--text);
+    font-family: var(--mono); font-size: 13px;
+  }
+  input:focus { outline: none; border-color: var(--accent); }
+  button {
+    margin-top: 14px; padding: 9px 18px; border-radius: 8px; border: none;
+    background: var(--accent); color: #05121f; font-weight: 650; font-size: 13px;
+    cursor: pointer;
+  }
+  button.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .hint { color: var(--dim); font-size: 12px; margin-top: 10px; line-height: 1.7; }
+  code { font-family: var(--mono); background: #0d1117; padding: 1px 5px;
+         border-radius: 4px; color: #9ecbff; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--line);
+  }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
+  .badge.ok { color: var(--ok); border-color: #1d5a3a; background: #0f2419; }
+  .badge.ok .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .badge.warn { color: var(--warn); border-color: #5a4520; background: #241d0f; }
+  .badge.warn .dot { background: var(--warn); }
+  .badge.err { color: var(--err); border-color: #5a2020; background: #240f0f; }
+  .badge.err .dot { background: var(--err); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th {
+    text-align: left; color: var(--dim); font-weight: 500; font-size: 11px;
+    text-transform: uppercase; letter-spacing: .7px;
+    padding: 0 10px 8px; border-bottom: 1px solid var(--line);
+  }
+  td { padding: 7px 10px; border-bottom: 1px solid #171d26; font-family: var(--mono); }
+  tr:last-child td { border-bottom: none; }
+  tr.chosen td { background: #0f2419; }
+  .tag { font-size: 11px; padding: 1px 7px; border-radius: 4px; background: #1b2431; color: var(--dim); }
+  .tag.v6 { background: #14243a; color: #6fb4ff; }
+  .tag.v4 { background: #2a2114; color: #d3a45e; }
+  .muted { color: var(--dim); }
+  .empty { color: var(--dim); font-size: 13px; padding: 10px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">LB</div>
+  <h1>LanBridge</h1>
+  <div class="sub" id="sub">加载中…</div>
+</header>
+
+<main>
+  <!-- 状态 -->
+  <section class="card">
+    <h2>连接状态</h2>
+    <div class="row" style="align-items:center;gap:22px">
+      <div id="stateBadge" class="badge"><span class="dot"></span><span>初始化</span></div>
+      <div class="kv" style="flex:1;min-width:280px">
+        <dt>本机角色</dt><dd id="roleText">—</dd>
+        <dt>虚拟地址</dt><dd id="vipText">—</dd>
+        <dt>本机局域网</dt><dd id="lanText">—</dd>
+        <dt>当前路径</dt><dd id="pathText">—</dd>
+      </div>
+    </div>
+    <div id="errBox" class="hint" style="color:var(--err);display:none"></div>
+  </section>
+
+  <!-- 角色选择 -->
+  <section class="card">
+    <h2>选择主控端</h2>
+    <p class="hint" style="margin-top:0;margin-bottom:14px">
+      两台设备只有一台是 <b>主控端</b>。被选为主控端的那台，其局域网 IP（例如
+      <code>192.168.41.5</code>）会变成另一台可以直接在浏览器里输入的地址。
+    </p>
+    <div class="role-picker">
+      <div class="role" id="roleHub" onclick="pickRole('hub')">
+        <b>这台是主控端（A）</b>
+        <span>我把自己的局域网共享给对方。对方用浏览器访问我的局域网 IP 即可。</span>
+      </div>
+      <div class="role" id="roleSpoke" onclick="pickRole('spoke')">
+        <b>这台接入对方（B）</b>
+        <span>我连到主控端 A，然后在浏览器输入 A 的局域网 IP 访问 A 那边的设备。</span>
+      </div>
+    </div>
+
+    <div id="hubFields" style="display:none">
+      <label>共享给对方的本机局域网网段（逗号分隔）</label>
+      <input type="text" id="routes" placeholder="192.168.41.0/24">
+      <div class="hint">
+        留空则使用自动探测到的本机网段。这一步是给 A 的局域网做 NAT，
+        对方访问时源地址会被改写成 A 自己的地址，所以 A 局域网里那些不会路由回来的设备也能正常应答。
+      </div>
+    </div>
+
+    <div id="spokeFields" style="display:none">
+      <label>主控端地址（A 的 IP 与信令端口）</label>
+      <input type="text" id="hubURL" placeholder="[240e:b59::1]:47821 或 1.2.3.4:47821">
+      <label>共享密钥（A 的主控端页面上可复制）</label>
+      <input type="text" id="secret" placeholder="32 字节十六进制">
+      <label>会话标识</label>
+      <input type="text" id="session" placeholder="A 的主控端页面上的 session">
+    </div>
+
+    <button id="saveBtn" onclick="save()">应用并重连</button>
+    <div class="hint" id="saveHint"></div>
+
+    <!-- 邀请串：只有主控端才有东西要交给对方 -->
+    <div id="inviteBox" style="display:none;margin-top:18px">
+      <label>把这串交给另一台设备（在它上面执行）</label>
+      <div class="row" style="gap:8px">
+        <input type="text" id="inviteText" readonly style="flex:1;font-family:var(--mono);font-size:12px">
+        <button class="secondary" onclick="copyInvite()" style="width:auto;margin:0">复制</button>
+      </div>
+      <div class="hint">
+        对方执行 <code>lanbridge join &lt;这串&gt;</code>，或打开它自己的管理界面把地址、密钥、会话填进去。
+        主控端的地址会随当前链路变化（IPv6 隐私地址会轮换），所以每次都以这里显示的为准。
+      </div>
+      <div class="kv" style="margin-top:10px">
+        <dt>信令端口</dt><dd id="invPort">—</dd>
+        <dt>共享网段</dt><dd id="invRoutes">—</dd>
+      </div>
+    </div>
+  </section>
+
+  <!-- 候选 -->
+  <section class="card">
+    <h2>候选地址（打洞用）</h2>
+    <table>
+      <thead><tr><th>方向</th><th>类型</th><th>地址</th><th>传输</th><th>优先级</th><th>说明</th></tr></thead>
+      <tbody id="candBody"><tr><td colspan="6" class="empty">等待探测…</td></tr></tbody>
+    </table>
+  </section>
+
+  <!-- 配对 -->
+  <section class="card">
+    <h2>连通性检查</h2>
+    <table>
+      <thead><tr><th>本端</th><th>对端</th><th>传输</th><th>状态</th><th>RTT</th></tr></thead>
+      <tbody id="pairBody"><tr><td colspan="5" class="empty">尚未开始探测</td></tr></tbody>
+    </table>
+  </section>
+
+  <!-- 流量 -->
+  <section class="card">
+    <h2>隧道流量</h2>
+    <div class="kv">
+      <dt>已发送</dt><dd id="txText">0 B</dd>
+      <dt>已接收</dt><dd id="rxText">0 B</dd>
+      <dt>丢包</dt><dd id="dropText">0</dd>
+      <dt>空闲</dt><dd id="idleText">—</dd>
+    </div>
+  </section>
+</main>
+
+<script>
+let currentRole = "hub";
+let lastSnap = null;
+
+function pickRole(r) {
+  currentRole = r;
+  document.getElementById("roleHub").classList.toggle("active", r === "hub");
+  document.getElementById("roleSpoke").classList.toggle("active", r === "spoke");
+  document.getElementById("hubFields").style.display = r === "hub" ? "block" : "none";
+  document.getElementById("spokeFields").style.display = r === "spoke" ? "block" : "none";
+}
+
+function fmtBytes(n) {
+  if (!n) return "0 B";
+  const u = ["B", "KB", "MB", "GB"];
+  let i = 0;
+  while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+  return n.toFixed(i ? 1 : 0) + " " + u[i];
+}
+
+const STATE_LABEL = {
+  stopped: ["已停止", "warn"],
+  idle: ["未选择角色", "warn"],
+  gathering: ["枚举网卡", "warn"],
+  signaling: ["交换候选", "warn"],
+  probing: ["打洞探测", "warn"],
+  connected: ["已连接", "ok"],
+  degraded: ["链路异常", "warn"],
+  error: ["错误", "err"],
+};
+
+function render(s) {
+  lastSnap = s;
+
+  const [label, cls] = STATE_LABEL[s.state] || [s.state, ""];
+  const badge = document.getElementById("stateBadge");
+  badge.className = "badge " + cls;
+  badge.innerHTML = '<span class="dot"></span><span>' + label + '</span>';
+
+  document.getElementById("sub").textContent =
+    (s.node_name || "lanbridge") + " · " + (s.interface || "");
+
+  const roleMap = { hub: "主控端 (A)", spoke: "接入端 (B)", idle: "未选择" };
+  document.getElementById("roleText").textContent = roleMap[s.role] || s.role;
+  document.getElementById("vipText").textContent = s.virtual_ip || "—";
+  document.getElementById("lanText").textContent =
+    (s.lan_cidrs && s.lan_cidrs.length) ? s.lan_cidrs.join("，") : "—";
+  document.getElementById("pathText").textContent = s.nominate || "尚未建立";
+
+  const err = document.getElementById("errBox");
+  if (s.error) { err.style.display = "block"; err.textContent = s.error; }
+  else err.style.display = "none";
+
+  // candidates
+  const candBody = document.getElementById("candBody");
+  const rows = [];
+  (s.locals || []).forEach(c => rows.push(["本机", c]));
+  (s.remotes || []).forEach(c => rows.push(["对端", c]));
+  if (!rows.length) {
+    candBody.innerHTML = '<tr><td colspan="6" class="empty">等待探测…</td></tr>';
+  } else {
+    candBody.innerHTML = rows.map(([dir, c]) => {
+      const isV6 = (c.transport || "").indexOf("IPv6") >= 0;
+      return `<tr>
+        <td class="muted">${dir}</td>
+        <td><span class="tag">${c.type}</span></td>
+        <td>${c.addr}</td>
+        <td><span class="tag ${isV6 ? 'v6' : 'v4'}">${c.transport}</span></td>
+        <td>${c.priority}</td>
+        <td class="muted">${c.reason || ""}</td>
+      </tr>`;
+    }).join("");
+  }
+
+  // pairs
+  const pairBody = document.getElementById("pairBody");
+  if (!s.pairs || !s.pairs.length) {
+    pairBody.innerHTML = '<tr><td colspan="5" class="empty">尚未开始探测</td></tr>';
+  } else {
+    pairBody.innerHTML = s.pairs.map(p => {
+      const st = p.state === "succeeded" ? "✅ 成功"
+               : p.state === "failed" ? "❌ " + (p.error || "失败")
+               : p.state === "in-progress" ? "…检测中" : "待检测";
+      const isV6 = (p.transport || "").indexOf("IPv6") >= 0;
+      return `<tr class="${p.chosen ? 'chosen' : ''}">
+        <td>${p.local}</td>
+        <td>${p.remote}</td>
+        <td><span class="tag ${isV6 ? 'v6' : 'v4'}">${p.transport}</span></td>
+        <td>${st}</td>
+        <td>${p.rtt_ms ? p.rtt_ms + " ms" : "—"}</td>
+      </tr>`;
+    }).join("");
+  }
+
+  // traffic
+  const st = s.stats || {};
+  document.getElementById("txText").textContent =
+    fmtBytes(st.sent_bytes) + " / " + (st.sent_pkts || 0) + " 包";
+  document.getElementById("rxText").textContent =
+    fmtBytes(st.recv_bytes) + " / " + (st.recv_pkts || 0) + " 包";
+  document.getElementById("dropText").textContent = (st.dropped || 0) + " 包";
+  document.getElementById("idleText").textContent =
+    st.idle_ms ? Math.round(st.idle_ms / 1000) + " 秒前" : "—";
+
+  // role picker reflects server truth on first load
+  if (!window.__roleInit && s.role) {
+    window.__roleInit = true;
+    pickRole(s.role === "spoke" ? "spoke" : "hub");
+    if (s.hub_url) document.getElementById("hubURL").value = s.hub_url.replace(/^https?:\/\//, "");
+    if (s.secret) document.getElementById("secret").value = s.secret;
+    if (s.session) document.getElementById("session").value = s.session;
+    if (s.routes) document.getElementById("routes").value = s.routes.join(",");
+  }
+
+  // The invite is server-computed every snapshot: the advertised address comes
+  // from the live link, so caching it in the DOM would show a stale address
+  // after an IPv6 privacy-address rotation.
+  const inviteBox = document.getElementById("inviteBox");
+  if (s.role === "hub" && s.invite) {
+    inviteBox.style.display = "block";
+    document.getElementById("inviteText").value = s.invite;
+    document.getElementById("invPort").textContent =
+      s.signal_port ? String(s.signal_port) : "—";
+    document.getElementById("invRoutes").textContent =
+      (s.routes && s.routes.length) ? s.routes.join("，") : "自动探测";
+  } else {
+    inviteBox.style.display = "none";
+  }
+}
+
+async function copyInvite() {
+  const el = document.getElementById("inviteText");
+  if (!el || !el.value) return;
+  try {
+    await navigator.clipboard.writeText(el.value);
+    document.getElementById("saveHint").textContent = "邀请串已复制";
+  } catch (e) {
+    el.select();
+    document.execCommand("copy");
+    document.getElementById("saveHint").textContent = "邀请串已复制";
+  }
+}
+
+async function save() {
+  const btn = document.getElementById("saveBtn");
+  const hint = document.getElementById("saveHint");
+  btn.disabled = true;
+  hint.textContent = "正在应用…";
+
+  const body = {
+    role: currentRole,
+    routes: (document.getElementById("routes").value || "")
+      .split(",").map(s => s.trim()).filter(Boolean),
+  };
+  if (currentRole === "spoke") {
+    body.hub_url = document.getElementById("hubURL").value.trim();
+    body.secret = document.getElementById("secret").value.trim();
+    body.session = document.getElementById("session").value.trim();
+  } else {
+    body.secret = (lastSnap && lastSnap.secret) || "";
+    body.session = (lastSnap && lastSnap.session) || "";
+  }
+
+  try {
+    const r = await fetch("/api/configure", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!r.ok) throw new Error(await r.text());
+    hint.textContent = "已保存，正在重连…";
+    await fetch("/api/restart", { method: "POST" });
+    setTimeout(poll, 1200);
+  } catch (e) {
+    hint.textContent = "失败：" + e.message;
+    hint.style.color = "var(--err)";
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function poll() {
+  try {
+    const r = await fetch("/api/status", { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    render(await r.json());
+  } catch (e) {
+    document.getElementById("sub").textContent = "后台进程无响应";
+  }
+}
+
+poll();
+setInterval(poll, 1500);
+</script>
+</body>
+</html>

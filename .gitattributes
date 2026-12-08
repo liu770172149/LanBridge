@@ -1,0 +1,14 @@
+* text=auto
+
+# 这些文件在 Linux/Docker 里直接执行，必须是 LF
+*.sh            text eol=lf
+Dockerfile      text eol=lf
+*.go            text eol=lf
+*.mod           text eol=lf
+
+# 面向 Windows 的脚本用 CRLF
+*.ps1           text eol=crlf
+
+# 二进制
+*.dll           binary
+*.exe           binary
