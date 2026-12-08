@@ -40,7 +40,10 @@ jobs:
           /tmp/selftest
 
       - name: 冒烟：邀请串往返
-        run: ./scripts/smoke.sh /tmp/lanbridge-linux-amd64
+        # 用 `sh` 显式调用而不是直接执行：Windows 上提交的文件没有可执行位，
+        # 改成 `sh script` 之后本地和 CI 的行为一致，不依赖某个 checkouts
+        # 步骤是否保留了 mode。
+        run: sh scripts/smoke.sh /tmp/lanbridge-linux-amd64
 
   docker:
     name: Dockerfile 可构建
