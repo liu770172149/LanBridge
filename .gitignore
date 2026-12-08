@@ -9,6 +9,7 @@ lanbridge-linux-*
 # 本地配置与测试数据
 *.local.json
 /.testdata/
+/.smoke-tmp/
 
 # 编辑器
 .vscode/

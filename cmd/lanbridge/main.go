@@ -19,6 +19,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"net"
@@ -529,6 +530,12 @@ func cmdStatus(args []string) {
 	_ = fs.Parse(args)
 
 	path := configPath(*cfgPath)
+	// config.Load 在文件不存在时会回退到默认配置并假定 hub —— 那对 `run`
+	// 是合理的首次启动行为，对 `status` 是撒谎：操作者问的是"这台机器现在
+	// 是什么"，回答一个磁盘上根本不存在的身份会让他误以为已经装好了。
+	if _, statErr := os.Stat(path); errors.Is(statErr, os.ErrNotExist) {
+		fatalf("配置文件不存在: %s", path)
+	}
 	cfg, err := config.Load(path)
 	if err != nil {
 		fatalf("读取配置失败: %v", err)

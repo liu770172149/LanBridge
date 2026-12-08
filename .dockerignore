@@ -1,0 +1,10 @@
+# 构建上下文只需要源码：把产物和第三方驱动挡在外面，
+# 否则每次 docker build 都要上传几十 MB 的 exe 和 dll。
+dist/
+deps/
+.git/
+.github/
+*.exe
+lanbridge-linux-*
+.testdata/
+*.local.json

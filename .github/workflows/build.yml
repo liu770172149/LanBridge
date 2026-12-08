@@ -1,0 +1,53 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    name: vet + build + selftest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: false        # 零第三方依赖、没有 go.sum，开缓存会让 action 报错
+
+      # 两个平台都 vet：windows 那份有 unsafe.Pointer 转 ring buffer 的代码，
+      # 只在 linux 上 vet 等于没检查它。
+      - name: go vet (linux)
+        run: go vet ./...
+
+      - name: go vet (windows)
+        run: GOOS=windows go vet ./...
+
+      - name: 交叉编译三个目标
+        run: |
+          set -e
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /tmp/lanbridge.exe ./cmd/lanbridge
+          GOOS=linux   GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /tmp/lanbridge-linux-amd64 ./cmd/lanbridge
+          GOOS=linux   GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /tmp/lanbridge-linux-arm64 ./cmd/lanbridge
+          ls -l /tmp/lanbridge*
+
+      - name: 自检（20 项，含真实 ICE 回环收敛）
+        run: |
+          go build -o /tmp/selftest ./cmd/selftest
+          /tmp/selftest
+
+      - name: 冒烟：邀请串往返
+        run: ./scripts/smoke.sh /tmp/lanbridge-linux-amd64
+
+  docker:
+    name: Dockerfile 可构建
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker build
+        run: docker build -t lanbridge:ci -f deploy/docker/Dockerfile .
+      - name: 镜像内的二进制能跑
+        run: docker run --rm --entrypoint /usr/local/bin/lanbridge lanbridge:ci version
